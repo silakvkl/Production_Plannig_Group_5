@@ -1,161 +1,151 @@
-# Paket kurulumu yalnız bir kez Console'da yapılır.
-# install.packages(c("shiny", "bslib", "DT", "readxl"))
 library(shiny)
-library(bslib)
-library(DT)
-library(readxl)
 
-# R klasöründeki tüm modüller otomatik yüklenir.
-for (dosya in sort(list.files("R", pattern = "\\.R$", full.names = TRUE))) {
-  source(dosya, local = TRUE, encoding = "UTF-8")
-}
+options(shiny.maxRequestSize = 20 * 1024^2)
 
-# Menü sırası ve kategori sırası bu listeden belirlenir.
-moduller <- list(
-  list(id = "ana", baslik = "Ana sayfa", ikon = "house",
-       kategori = NA_character_, ui = ana_sayfa_ui, server = ana_sayfa_server),
-  list(id = "veri", baslik = "Veri", ikon = "database",
-       kategori = NA_character_, ui = veri_ui, server = veri_server),
-  list(id = "hareketli", baslik = "Hareketli Ortalama", ikon = "chart-line",
-       kategori = "Tahmin (Forecasting)", ui = hareketli_ortalama_ui,
-       server = hareketli_ortalama_server),
-  list(id = "duragan", baslik = "Durağan Seri", ikon = "wave-square",
-       kategori = "Tahmin (Forecasting)", ui = duragan_seri_ui,
-       server = duragan_seri_server),
-  list(id = "trend", baslik = "Trend", ikon = "arrow-trend-up",
-       kategori = "Tahmin (Forecasting)", ui = trend_ui, server = trend_server),
-  list(id = "rehber", baslik = "Forecasting Rehberi", ikon = "book-open",
-       kategori = "Tahmin (Forecasting)", ui = rehber_ui, server = rehber_server),
-  list(id = "mevsimsel", baslik = "Mevsimsel Yöntemler", ikon = "calendar",
-       kategori = "Tahmin (Forecasting)", ui = mevsimsel_ui, server = mevsimsel_server),
-  list(id = "arima", baslik = "Box–Jenkins / ARIMA", ikon = "chart-line",
-       kategori = "Tahmin (Forecasting)", ui = arima_ui, server = arima_server),
-  list(id = "tani", baslik = "Seri Tanısı / ACF", ikon = "magnifying-glass-chart",
-       kategori = "Tahmin (Forecasting)", ui = tani_ui, server = tani_server),
-  list(id = "karsilastirma", baslik = "Yöntem Karşılaştırma", ikon = "scale-balanced",
-       kategori = "Tahmin (Forecasting)", ui = karsilastirma_ui, server = karsilastirma_server),
-  list(id = "nedensel", baslik = "Nedensel Regresyon", ikon = "diagram-project",
-       kategori = "Tahmin (Forecasting)", ui = nedensel_ui, server = nedensel_server),
-  list(id = "hata", baslik = "Hata ve Teorik İlişkiler", ikon = "square-root-variable",
-       kategori = "Tahmin (Forecasting)", ui = hata_ui, server = hata_server),
-  list(id = "nitel", baslik = "Nitel Yöntemler", ikon = "users",
-       kategori = "Tahmin (Forecasting)", ui = nitel_ui, server = nitel_server),
-  list(id = "ileri", baslik = "Kayıp Satış / Senaryolar", ikon = "flask",
-       kategori = "Tahmin (Forecasting)", ui = ileri_ui, server = ileri_server),
-  list(id = "ogrenme", baslik = "Öğrenme Eğrisi", ikon = "graduation-cap",
-       kategori = NA_character_, ui = ogrenme_egrisi_ui,
-       server = ogrenme_egrisi_server),
-  list(id = "yardim", baslik = "Yardım / Hakkında", ikon = "circle-question",
-       kategori = NA_character_, ui = yardim_ui, server = yardim_server)
+# Shiny loads the modules from R/ before evaluating this file.
+registry <- list(
+  module_entry(
+    "dashboard", "Dashboard", "grid", "Workspace", 1,
+    function(id, entry) dashboard_ui(id, entry, registry), dashboard_server
+  ),
+  module_entry(
+    "data", "Data", "database", "Workspace", 2,
+    data_management_ui, data_management_server
+  ),
+  module_entry(
+    "forecasting", "Forecasting", "graph-up", "Planning modules", 10,
+    forecasting_ui, forecasting_server,
+    "Estimate future demand from historical patterns and compare forecasting methods.",
+    data_requirements = "Historical demand in time order, with optional periods or dates.",
+    submodules = analysis_method_groups(forecast_method_choices()), landing = "moving_average",
+    module_number = "01", available_methods = unname(forecast_names)
+  ),
+  module_entry(
+    "aggregate_planning", "Aggregate Planning", "calendar3", "Planning modules", 20,
+    aggregate_planning_ui, aggregate_planning_server,
+    "Balance demand, workforce and production capacity across the planning horizon.",
+    data_requirements = "Period names, demand forecasts, working days, costs and plant parameters.",
+    submodules = analysis_method_groups(aggregate_method_choices()), landing = "chase",
+    module_number = "02", available_methods = unname(aggregate_names)
+  ),
+  module_entry(
+    "facility_layout", "Facility Layout", "bounding-box", "Planning modules", 30,
+    facility_layout_ui, facility_layout_server,
+    "Evaluate department arrangements, machine assignments and material movement costs.",
+    data_requirements = "Department pairs, flows, distances, assignment costs, centroids or department rectangles depending on the method.",
+    submodules = list(
+      "General" = c(overview = "Methods"),
+      "Flow Analysis" = c(from_to = "From-to Chart", rel = "Activity Relationship Chart", routings = "From-to Chart from Routings",
+                          patterns = "Flow Patterns"),
+      "Layout Types and Group Technology" = c(types = "Layout Types", roc = "Rank Order Clustering"),
+      "Assignments and Exchanges" = c(hungarian = "Assignment Model \u2014 Hungarian Method", craft = "Pairwise Centroid Exchange",
+                                      geometric_craft = "Geometric CRAFT", qap = "Quadratic Assignment"),
+      "Construction and Relationships" = c(aldep = "ALDEP", corelap = "CORELAP", block = "Relationship Diagram and Block Scoring",
+                                            computerized = "COFAD and PLANET"),
+      "Flexible Manufacturing" = c(fms = "FMS Bottleneck")
+    ), landing = "overview", module_number = "03", available_methods = c("From-to Chart", "REL", "Rank Order Clustering", "Hungarian Method",
+      "Pairwise Exchange", "Geometric CRAFT", "QAP", "ALDEP", "CORELAP", "Block Layout Scoring", "FMS Bottleneck")
+  ),
+  module_entry(
+    "facility_location", "Facility Location", "geo-alt", "Planning modules", 40,
+    facility_location_ui, facility_location_server,
+    "Compare candidate sites using costs, location factors and transport distances.",
+    data_requirements = "Candidate sites, factor scores, costs, coordinates, loads, capacities or customer demands depending on the method.",
+    submodules = list(
+      "General" = c(overview = "Methods"),
+      "Candidate Comparison" = c(factor_rating = "Weighted Factor Rating", break_even = "Break-Even Analysis",
+                                distance_measures = "Distance Measures", load_distance = "Load-Distance Method"),
+      "Single-Facility Location" = c(gravity = "Centre of Gravity", rectilinear = "Rectilinear Minisum \u2014 Weighted Median",
+                                    euclidean = "Euclidean Minisum \u2014 Weiszfeld Method", minimax = "Rectilinear Minimax",
+                                    squared_gravity = "Squared-Distance Gravity", contours = "Iso-Cost Contours"),
+      "Additional Location Models" = c(allocation = "Facility Location-Allocation", location_context = "Planar, Network and International Topics")
+    ), landing = "overview", module_number = "04", available_methods = c("Weighted Factor Rating", "Break-Even Analysis", "Load-Distance",
+      "Centre of Gravity", "Weighted Median", "Weiszfeld", "Rectilinear Minimax", "Iso-Cost Contours", "Location-Allocation")
+  ),
+  module_entry(
+    "inventory_planning", "Inventory Planning", "boxes", "Planning modules", 50,
+    inventory_planning_ui, inventory_planning_server,
+    "Classify inventory and decide how much to order or produce, when to reorder, and what the policy costs.",
+    data_requirements = "Annual demand, ordering and holding costs, lead times, production rates, price tiers or period demand distributions.",
+    submodules = list(
+      "General" = c(overview = "Methods"),
+      "Inventory Methods" = c(abc = "ABC Analysis", eoq = "EOQ and Reorder Point", epq = "Economic Production Quantity",
+                              all_units = "All-Units Quantity Discount", newsvendor = "Single-Period Newsvendor")
+    ), landing = "overview", module_number = "05", available_methods = c("ABC Analysis", "EOQ and Reorder Point", "EPQ",
+      "All-Units Quantity Discount", "Newsvendor")
+  ),
+  module_entry(
+    "help", "User Guide", "question-circle", "Support", 90, help_ui
+  )
 )
 
-ids <- vapply(moduller, function(m) m$id, character(1))
-stopifnot(!anyDuplicated(ids), all(grepl("^[a-z][a-z0-9_]*$", ids)),
-          all(c("ana", "veri") %in% ids))
+registry <- registry[order(vapply(registry, function(entry) entry$order, numeric(1)))]
+names(registry) <- vapply(registry, function(entry) entry$id, character(1))
+routes <- do.call(c, unname(lapply(registry, module_routes)))
+panels <- unlist(lapply(registry, function(entry) entry$ui(entry$id, entry)), recursive = FALSE)
 
-# Bu düğmeler menüde, kartlarda ve veri uyarısında aynı şekilde çalışır.
-gecis <- function(id, metin, ikon = NULL, aktif = FALSE, alt = FALSE) {
-  tags$button(
-    type = "button", "data-sayfa" = id,
-    class = paste("gecis", if (aktif) "aktif", if (alt) "alt"),
-    "aria-current" = if (aktif) "page" else NULL,
-    if (!is.null(ikon)) shiny::icon(ikon), tags$span(metin)
-  )
-}
-
-ui <- page_sidebar(
-  title = "Üretim Planlama | Karar Destek",
-  theme = bs_theme(version = 5, bg = "#f6f7f9", fg = "#253248",
-                   primary = "#426b65", base_font = "system-ui"),
-  fillable = FALSE,
-  sidebar = sidebar(
-    title = "Çalışma alanı", width = 260, open = "desktop",
-    uiOutput("menu")
+ui <- bslib::page_fluid(
+  title = app_name,
+  lang = "en",
+  theme = bslib::bs_theme(
+    version = 5, bg = "#f5f5f5", fg = "#171717", primary = "#0a625a",
+    success = "#236545", info = "#215880", warning = "#795013", danger = "#9b343c",
+    base_font = bslib::font_collection("Segoe UI", "system-ui", "sans-serif")
   ),
   tags$head(
-    tags$style(HTML("
-      .gecis {display:flex;align-items:center;gap:12px;width:100%;
-        border:0;border-radius:9px;padding:12px;margin:4px 0;
-        background:transparent;color:#253248;text-align:left;font-weight:650}
-      .gecis:hover {background:#e9efed}
-      .gecis.aktif {background:#dcebe6;color:#24594c}
-      .gecis.alt {padding-left:32px;font-weight:400}
-      .gecis:focus-visible {outline:3px solid #426b65}
-      .kategori {display:flex;gap:12px;font-weight:750;
-        padding:18px 12px 6px;color:#48576a}
-      .durum {padding:12px 18px;margin-bottom:24px;border:1px solid #dde4e9;
-        border-radius:12px;background:white;color:#566477}
-      .card {margin-bottom:20px}
-      .bos-alan {padding:30px 8px;color:#687587}
-      h2 {margin-bottom:20px}
-    ")),
-    tags$script(HTML("
-      document.addEventListener('click', function(e) {
-        var b = e.target.closest('button[data-sayfa]');
-        if (b && window.Shiny) {
-          Shiny.setInputValue('sayfa_sec', b.dataset.sayfa, {priority:'event'});
-        }
-      });
-    "))
+    tags$link(rel = "stylesheet", href = "styles.css"),
+    tags$script(src = "navigation.js", defer = NA)
   ),
-  div(class = "durum", textOutput("durum")),
-  # Gizli sekmeler tüm modüllerin girişlerini sayfa değişiminde korur.
-  do.call(tabsetPanel, c(
-    list(id = "sayfalar", type = "hidden", selected = "ana"),
-    lapply(moduller, function(m) {
-      tabPanel(title = m$baslik, value = m$id, m$ui(m$id))
-    })
-  ))
+  div(
+    id = "workspace", class = "workspace",
+    workspace_sidebar(registry),
+    div(
+      class = "workspace-body",
+      workspace_header(),
+      tags$main(
+        id = "workspace_content", class = "workspace-content",
+        do.call(bslib::navset_hidden, c(unname(panels), list(id = "page", selected = "dashboard")))
+      )
+    )
+  )
 )
 
 server <- function(input, output, session) {
-  aktif <- reactiveVal("ana")
-  ortak_veri <- reactiveVal(NULL)
+  data_entry <- registry[["data"]]
+  data <- data_entry$server(data_entry$id, data_entry)
+  open_page <- function(page) {
+    if (length(page) == 1L && page %in% names(routes)) bslib::nav_select("page", page, session = session)
+  }
+  flow <- list(transfer = reactiveVal(NULL), page = reactive(input$page), open_page = open_page)
 
-  observeEvent(input$sayfa_sec, {
-    req(input$sayfa_sec %in% ids)
-    aktif(input$sayfa_sec)
-    updateTabsetPanel(session, "sayfalar", selected = input$sayfa_sec)
-  })
-
-  output$menu <- renderUI({
-    sonuc <- list()
-    kategoriler <- character()
-    for (m in moduller) {
-      alt <- !is.na(m$kategori) && nzchar(m$kategori)
-      if (alt && !m$kategori %in% kategoriler) {
-        sonuc <- append(sonuc, list(
-          div(class = "kategori", icon("layer-group"), m$kategori)
-        ))
-        kategoriler <- c(kategoriler, m$kategori)
-      }
-      sonuc <- append(sonuc, list(
-        gecis(m$id, m$baslik, m$ikon, aktif() == m$id, alt)
-      ))
-    }
-    tagList(sonuc)
-  })
-
-  output$durum <- renderText({
-    v <- ortak_veri()
-    if (is.null(v)) return("Henüz veri yüklenmedi")
-    paste0("Yüklü veri: ", v$dosya, " · ", nrow(v$ham),
-           " dönem / satır · ",
-           if (v$hazir) "Sütunlar seçildi" else "Sütun seçimini kontrol edin")
-  })
-
-  # Her modüle aynı reactive veri kaynağı gönderilir.
-  for (m in moduller) {
-    sonuc <- m$server(m$id, ortak_veri)
-    if (m$id == "veri") {
-      local({
-        kaynak <- sonuc
-        observe({ ortak_veri(kaynak()) })
-      })
+  for (entry in registry) {
+    if (entry$id %in% c("forecasting", "aggregate_planning")) {
+      entry$server(entry$id, data, entry, flow)
+    } else if (entry$id != data_entry$id && !is.null(entry$server)) {
+      entry$server(entry$id, data, entry)
     }
   }
 
-  outputOptions(output, "durum", suspendWhenHidden = FALSE)
+  observeEvent(input$navigate, open_page(input$navigate))
+
+  output$active_page <- renderText({
+    page <- input$page
+    if (is.null(page) || !page %in% names(routes)) return("Dashboard")
+    entry <- registry[[strsplit(page, "__", fixed = TRUE)[[1]][1]]]
+    label <- routes[[page]]
+    if (is.null(entry$submodules)) return(label)
+    if (endsWith(page, "__overview")) return(entry$title)
+    paste(entry$title, label, sep = " / ")
+  })
+
+  output$dataset_status <- renderUI({
+    dataset <- data()$dataset
+    if (is.null(dataset)) {
+      return(span(class = "dataset-chip", app_icon("database", ".96rem"), span("No dataset uploaded")))
+    }
+    label <- paste0("Active dataset: ", dataset_name(dataset), " | ", nrow(dataset$rows), " observations")
+    span(class = "dataset-chip has-data", title = label, app_icon("database-check", ".96rem"), span(label))
+  })
 }
 
 shinyApp(ui, server)

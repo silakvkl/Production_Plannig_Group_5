@@ -1,0 +1,2 @@
+"demand","demand_unit","working_days","order_cost","unit_cost","holding_mode","holding_cost","holding_rate","lead_time","lead_unit"
+2400,"year",250,50,0,"Direct",6,25,2.5,"month"

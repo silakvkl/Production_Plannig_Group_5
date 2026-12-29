@@ -1,0 +1,2 @@
+"demand","demand_unit","working_days","production_rate","production_unit","order_cost","unit_cost","holding_mode","holding_cost","holding_rate"
+2500,"year",250,10000,"year",50,2,"Rate",0.6,30
