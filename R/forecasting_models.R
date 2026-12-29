@@ -25,14 +25,14 @@ forecast_center <- function(y, m) {
 
 forecast_season_slot <- function(i, m) (i - 1L) %% m + 1L
 
-forecast_season_fit <- function(y, m, variant, quick = FALSE, pad_edges = FALSE) {
+forecast_season_fit <- function(y, m, variant, quick = FALSE) {
   n <- length(y)
   slot <- forecast_season_slot(seq_len(n), m)
   mult <- variant == "Multiplicative"
   analysis_require(n >= 2L * m, "Seasonal models need at least two complete seasonal cycles.")
   if (mult) analysis_require(all(y > 0), "Multiplicative seasonality requires strictly positive observations.")
   baseline <- if (quick) rep(mean(y), n) else forecast_center(y, m)
-  if (pad_edges && !quick) {
+  if (!quick) {
     available <- which(is.finite(baseline))
     baseline[seq_len(min(available) - 1L)] <- mean(head(baseline[available], 2L))
     if (max(available) < n) baseline[seq.int(max(available) + 1L, n)] <- mean(tail(baseline[available], 2L))
@@ -108,7 +108,6 @@ forecast_smoothing_fit <- function(y, h, method, p) {
       if (mult) analysis_require(updated > 0, "Multiplicative Winters produced a nonpositive level.")
       observed <- if (mult) y[i] / updated else y[i] - updated
       season[slot] <- p$gamma * observed + (1 - p$gamma) * s
-      if (isTRUE(p$normalize_season)) season <- if (mult) season/mean(season) else season-mean(season)
     }
     level <- updated
     steps[i, 3:5] <- c(level, trend, season[slot])
@@ -121,15 +120,19 @@ forecast_smoothing_fit <- function(y, h, method, p) {
        seasonal = if (seasonal) data.frame(Position = seq_along(season), Initial = seed$factor, Final = season))
 }
 
-forecast_correlogram <- function(y, lag_max) {
+forecast_correlogram <- function(y, lag_max, include_pacf = TRUE) {
   y <- y[is.finite(y)]
   if (length(y) < 4L || max(y) == min(y)) return(data.frame())
   k <- min(lag_max, length(y) - 1L)
   bound <- qnorm(.975) / sqrt(length(y))
   a <- as.numeric(acf(y, lag.max = k, plot = FALSE)$acf)[-1L]
-  p <- as.numeric(pacf(y, lag.max = k, plot = FALSE)$acf)
-  data.frame(Lag = seq_len(k), ACF = a, PACF = p, Lower = -bound, Upper = bound,
-             ACF_flag = abs(a) > bound, PACF_flag = abs(p) > bound)
+  table <- data.frame(Lag = seq_len(k), ACF = a, Lower = -bound, Upper = bound, ACF_flag = abs(a) > bound)
+  if (include_pacf) {
+    table$PACF <- as.numeric(pacf(y, lag.max = k, plot = FALSE)$acf)
+    table$PACF_flag <- abs(table$PACF) > bound
+    table <- table[c("Lag", "ACF", "PACF", "Lower", "Upper", "ACF_flag", "PACF_flag")]
+  }
+  table
 }
 
 forecast_box_fit <- function(y, h, p) {
@@ -141,49 +144,40 @@ forecast_box_fit <- function(y, h, p) {
   model <- tryCatch(suppressWarnings(stats::arima(y, order = order, method = "ML")), error = function(e) {
     stop_data(paste("Model estimation failed.", conditionMessage(e)))
   })
-  analysis_require(model$code == 0L && is.finite(model$aic), "Maximum likelihood estimation did not converge.")
+  analysis_require(model$code == 0L && all(is.finite(model$coef)), "Maximum likelihood estimation did not converge.")
   projection <- tryCatch(suppressWarnings(stats::predict(model, n.ahead = h)), error = function(e) {
     stop_data(paste("Model prediction failed.", conditionMessage(e)))
   })
-  analysis_require(all(is.finite(projection$pred)) && all(is.finite(projection$se)), "The model produced invalid forecasts.")
+  analysis_require(all(is.finite(projection$pred)), "The model produced invalid forecasts.")
   residual <- as.numeric(residuals(model))
   fitted <- y - residual
   if (d > 0L) {
     fitted[seq_len(d)] <- NA_real_
     residual[seq_len(d)] <- NA_real_
   }
-  k <- length(model$coef) + 1L
-  effective_n <- n - d
-  lag <- min(p$lag, floor(effective_n / 4))
-  df <- sum(order[c(1, 3)])
-  cleaned <- residual[seq.int(d + 1L, n)]
-  lb <- if (lag > df) stats::Box.test(cleaned, lag, "Ljung-Box", fitdf = df) else NULL
   co <- model$coef
-  variance <- diag(model$var.coef)
-  valid_se <- is.finite(variance) & variance >= 0
-  standard_errors <- rep(NA_real_, length(variance))
-  standard_errors[valid_se] <- sqrt(variance[valid_se])
   terms <- if (length(co)) names(co) else character()
   ar <- co[startsWith(terms, "ar")]
   ma <- co[startsWith(terms, "ma")]
-  stable <- function(values, sign) if (!length(values)) TRUE else all(Mod(polyroot(c(1, sign * values))) > 1)
   equation <- function(values, term) paste(sprintf("%+.5f %s[t-%s]", values, term, seq_along(values)), collapse = " ")
   course_ma <- rep(NA_real_, length(co))
   course_ma[startsWith(terms, "ma")] <- -unname(ma)
   series_definition <- if (d > 0L) sprintf("z[t] is demand after %d order(s) of differencing. The model has no drift.", d) else
     sprintf("z[t] is demand minus the estimated mean (%.5f).", unname(co[["intercept"]]))
-  list(fitted = fitted, future = as.numeric(projection$pred), se = as.numeric(projection$se), residual = residual,
-       coefficients = data.frame(Term = terms, Estimate = unname(co), SE = standard_errors,
-                                 Course_MA_b = course_ma, row.names = NULL),
-       diagnostics = c(AIC = model$aic, AICc = if (effective_n > k + 1L) model$aic + 2*k*(k+1)/(effective_n-k-1) else Inf,
-                       BIC = -2 * as.numeric(logLik(model)) + log(effective_n) * k,
-                       Log_likelihood = as.numeric(logLik(model)), Innovation_variance = model$sigma2,
-                       Residual_mean = mean(cleaned), Residual_variance = var(cleaned),
-                       Ljung_Box_p = if (is.null(lb)) NA_real_ else lb$p.value, Ljung_Box_lag = lag,
-                       Stationary_AR = stable(ar, -1), Invertible_MA = stable(ma, 1),
-                       Valid_coefficient_SE = all(valid_se)),
+  list(fitted = fitted, future = as.numeric(projection$pred), residual = residual,
+       coefficients = data.frame(Term = terms, Estimate = unname(co), Course_MA_b = course_ma, row.names = NULL),
        equation = paste(c("z[t] = e[t]", equation(ar, "z"), equation(ma, "e"))[c(TRUE, length(ar) > 0L, length(ma) > 0L)], collapse = " "),
        series_definition = series_definition)
+}
+
+forecast_residual_q <- function(residual, order, max_lag) {
+  clean <- residual[is.finite(residual)]
+  fitted_terms <- sum(order[c(1L, 3L)])
+  lag <- min(max_lag, length(clean) - 1L)
+  if (lag <= fitted_terms || length(clean) < 4L || diff(range(clean)) == 0) return(NULL)
+  test <- stats::Box.test(clean, lag = lag, type = "Box-Pierce", fitdf = fitted_terms)
+  data.frame(Lags = lag, Fitted_AR_MA_terms = fitted_terms, Degrees_of_freedom = unname(test$parameter),
+             Q = unname(test$statistic), P_value = test$p.value)
 }
 
 forecast_fit <- function(y, h, method, p, historical = TRUE) {
@@ -213,7 +207,7 @@ forecast_fit <- function(y, h, method, p, historical = TRUE) {
   m <- p$season
   quick <- method == "quick_seasonal"
   mult <- p$variant == "Multiplicative" || quick
-  seasonal_fit <- function(values) forecast_season_fit(values, m, if (mult) "Multiplicative" else "Additive", quick, isTRUE(p$pad_edges))
+  seasonal_fit <- function(values) forecast_season_fit(values, m, if (mult) "Multiplicative" else "Additive", quick)
   components <- seasonal_fit(y)
   predict_at <- function(fit, index) {
     base <- fit$trend[1] + fit$trend[2] * index

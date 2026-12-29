@@ -8,6 +8,8 @@ The December update completed the source audit and backup and revisions to all f
 
 The data-loading update adds a first-pass method suggestion for recognized demand data and in each of the two demand workspaces. The capabilities guide documents inputs, methods and outputs across all five modules. [Data-loading guidance](REQUIREMENTS.md#december-29-data-loading-guidance)
 
+The final Week 2–6 classroom review confirmed the Forecasting and Aggregate Planning method groups. Seasonal Decomposition applies the endpoint rule shown in class. The Box–Jenkins results follow the classroom ACF/PACF and residual-check workflow. [Classroom photo review](REQUIREMENTS.md#classroom-photo-review-for-forecasting-and-aggregate-planning)
+
 | Phase | Completion criteria |
 |---|---|
 | 0 · Application Framework and Architecture | Verify the English Shiny workspace, desktop and mobile navigation, CSV and workbook loading, worksheet selection, preview, input-column selection, replacement and isolated sessions. Generate the manifest from installed dependencies. |

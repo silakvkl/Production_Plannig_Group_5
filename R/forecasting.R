@@ -55,7 +55,6 @@ forecast_parameter_ui <- function(ns) {
          mode("Automatic optimization", numeric("max_window", "Maximum searched window", 8, 1, 24))),
     show("weighted_average", mode("Manual", textInput(ns("weights"), "Weights, newest to oldest", "0.5,0.3,0.2"))),
     show(c("decomposition", "winters"), selectInput(ns("variant"), "Seasonal model", c("Multiplicative", "Additive"))),
-    show("decomposition", checkboxInput(ns("pad_edges"), "Estimate endpoint CMAs using the Nahmias method", FALSE)),
     show(forecast_smooth,
          mode("Manual", numeric("alpha", "Alpha", .2, 0, 1, .01)),
          selectInput(ns("initialization"), "Initialization", c("Regression", "Manual")),
@@ -80,7 +79,7 @@ forecast_parameter_ui <- function(ns) {
 
 forecast_read_parameters <- function(input, method, comparing) {
   p <- forecast_defaults()
-  for (key in c("alpha", "beta", "gamma", "level", "slope", "variant", "initialization", "pad_edges", "auto_difference", "metric",
+  for (key in c("alpha", "beta", "gamma", "level", "slope", "variant", "initialization", "auto_difference", "metric",
                 "baseline", "window", "max_window")) {
     if (!is.null(input[[key]])) p[[key]] <- input[[key]]
   }
@@ -109,12 +108,6 @@ forecast_plot <- function(result) {
   plot(seq_len(n), y, type = "l", lwd = 2, xlim = c(1, n + nrow(future)),
        ylim = range(c(y, result$fit$fitted, all_values), finite = TRUE), xlab = "Sequential period", ylab = "Demand")
   index <- n + seq_len(nrow(future))
-  if ("Lower_95" %in% names(future)) {
-    lines(index, future$Lower_95, col = "grey55", lty = 3)
-    lines(index, future$Upper_95, col = "grey55", lty = 3)
-    lines(index, future$Lower_80, col = "grey45", lty = 4)
-    lines(index, future$Upper_80, col = "grey45", lty = 4)
-  }
   lines(seq_len(n), result$fit$fitted, col = "grey45", lty = 2)
   lines(c(n, index), c(tail(y, 1L), future$Forecast), type = "o", pch = 16, lwd = 2)
   abline(v = n, lty = 3, col = "grey55")
@@ -122,29 +115,35 @@ forecast_plot <- function(result) {
          pch = c(NA, NA, 16), col = c("black", "grey45", "black"), bty = "n")
 }
 
-forecast_correlation_plot <- function(result) {
-  vectors <- list(Original = result$series$y)
+forecast_input_series <- function(result) {
+  series <- list(Original = result$series$y)
   d <- result$calibration$p$order[2L]
-  if (result$method %in% forecast_box) {
-    vectors[["Differenced"]] <- if (d > 0) diff(result$series$y, differences = d) else result$series$y
-    vectors[["Residual"]] <- result$fit$residual
+  if (d > 0L) series$Differenced <- diff(result$series$y, differences = d)
+  series
+}
+
+forecast_plot_lags <- function(table, kind, heading) {
+  if (!nrow(table)) {
+    plot.new()
+    title(main = paste(heading, "unavailable"))
+    return(invisible(NULL))
   }
+  plot(table$Lag, table[[kind]], type = "h", lwd = 2, ylim = range(table[[kind]], table$Lower, table$Upper),
+       xlab = "Lag", ylab = kind, main = heading)
+  abline(h = 0)
+  abline(h = c(table$Lower[1], table$Upper[1]), lty = 2, col = "grey45")
+  flagged <- table[[paste0(kind, "_flag")]]
+  points(table$Lag[flagged], table[[kind]][flagged], pch = 16)
+}
+
+forecast_correlation_plot <- function(result) {
+  vectors <- forecast_input_series(result)
   previous <- par(mfrow = c(length(vectors), 2), mar = c(3, 4, 2, 1))
   on.exit(par(previous))
   for (name in names(vectors)) {
     table <- forecast_correlogram(vectors[[name]], result$calibration$p$lag)
     for (kind in c("ACF", "PACF")) {
-      if (!nrow(table)) {
-        plot.new()
-        title(paste(name, kind, "unavailable"))
-        next
-      }
-      plot(table$Lag, table[[kind]], type = "h", lwd = 2, ylim = range(table[[kind]], table$Lower, table$Upper),
-           xlab = "Lag", ylab = kind, main = paste(name, kind))
-      abline(h = 0)
-      abline(h = c(table$Lower[1], table$Upper[1]), lty = 2, col = "grey45")
-      flagged <- table[[paste0(kind, "_flag")]]
-      points(table$Lag[flagged], table[[kind]][flagged], pch = 16)
+      forecast_plot_lags(table, kind, paste(name, kind))
     }
   }
 }
@@ -185,7 +184,6 @@ forecasting_server <- function(id, data, entry, flow) {
       if (!is.null(example$factors)) updateTextInput(session, "factors", value = example$factors)
       updateSelectInput(session, "initialization", selected = if (is.null(example$initialization)) "Regression" else example$initialization)
       updateSelectInput(session, "variant", selected = "Multiplicative")
-      updateCheckboxInput(session, "pad_edges", value = isTRUE(example$pad_edges))
       if (!is.null(example$d)) updateCheckboxInput(session, "auto_difference", value = FALSE)
       if (key %in% names(forecast_names)) {
         updateSelectInput(session, "selection", selected = "Manual")
@@ -198,7 +196,7 @@ forecasting_server <- function(id, data, entry, flow) {
     })
     snapshot <- reactive({
       keys <- c("selection","method","methods","parameter_mode","metric","horizon","season","window","max_window",
-        "weights","variant","pad_edges","alpha","beta","gamma","initialization","baseline","level","slope","factors",
+        "weights","variant","alpha","beta","gamma","initialization","baseline","level","slope","factors",
         "p","d","q","max_p","max_d","max_q","auto_difference","lag")
       list(rows = editor$rows(), settings = setNames(lapply(keys, function(key) input[[key]]), keys))
     })
@@ -225,12 +223,6 @@ forecasting_server <- function(id, data, entry, flow) {
         steps <- data.frame(Period = series$period, Actual = y, Forecast = fit$fitted, Error = fit$fitted - y)
         if (!is.null(fit$steps)) steps <- cbind(steps, fit$steps)
         future <- data.frame(Period = forecast_periods(series, h), Forecast = fit$future)
-        standard_error <- fit[["se"]]
-        if (!is.null(standard_error)) for (coverage in c(80, 95)) {
-          margin <- qnorm((1+coverage/100)/2)*standard_error
-          future[[paste0("Lower_", coverage)]] <- future$Forecast - margin
-          future[[paste0("Upper_", coverage)]] <- future$Forecast + margin
-        }
         interpretation <- if (comparing) sprintf("%s had the lowest chronological %s (%.4g) on the shared evaluation windows with %s.",
                                                    forecast_names[[method]], p$metric, comparison$table[[p$metric]][1L],
                                                    if (automatic) "automatic calibration" else "the configured parameters") else
@@ -285,7 +277,7 @@ forecasting_server <- function(id, data, entry, flow) {
                        p(switch(result$method, moving_average = "The latest window mean is used for every future step.",
                                 weighted_average = "Each future estimate is fed back into the weighted window for the next step.",
                                 quick_seasonal = "Seasonal factors multiply the grand mean.",
-                                decomposition = "Regress the deseasonalized series on time, then apply the forecast period's seasonal index.",
+                                decomposition = "Fill each end with the mean of its two nearest centered averages, as in the lecture. Regress the deseasonalized series on time and apply the forecast period's seasonal index.",
                                 "")),
                        table("steps"), downloadButton(ns("download_steps"), "Download Calculations"),
                        if (!is.null(result$fit$initial)) table("initial"),
@@ -294,12 +286,14 @@ forecasting_server <- function(id, data, entry, flow) {
           if (result$method %in% forecast_box) section_card("Box–Jenkins Diagnostics",
                        if (!is.null(result$fit$equation)) tagList(p(result$fit$equation), p(result$fit$series_definition),
                          p("AR terms multiply past values of z. MA terms multiply past innovations e. The fitted R equation adds each MA estimate times its innovation. The course equation subtracts each b times its innovation, so the table gives b = −R estimate."),
-                         table("coefficients"), table("diagnostics"),
-                         p("Review the residual Ljung–Box p-value together with its correlogram."),
-                         plotOutput(ns("series_diagnostics"), height = 420)),
-                       plotOutput(ns("correlations"), height = 640), table("lags"),
+                         table("coefficients")),
+                       plotOutput(ns("correlations"), height = if (result$calibration$p$order[2L] > 0L) 520 else 280), table("lags"),
                        div(class = "work-actions", downloadButton(ns("download_lags"), "Download ACF and PACF"),
-                           downloadButton(ns("download_correlogram"), "Download Correlograms")))
+                           downloadButton(ns("download_correlogram"), "Download Correlograms")),
+                       tags$h3(class = "h6 mt-3", "Residual Check"),
+                       p("Check whether the errors left by the model resemble white noise. The Box–Pierce Q test checks their combined autocorrelation."),
+                       if (is.null(outputs$diagnostics())) p("The Box–Pierce Q test needs enough usable lags after adjusting for fitted terms.") else table("diagnostics"),
+                       plotOutput(ns("series_diagnostics"), height = 270))
         )
       )
     })
@@ -311,16 +305,15 @@ forecasting_server <- function(id, data, entry, flow) {
         rows <- req(current()$comparison$table)
         rows[setdiff(names(rows), "ID")]
       }),
-      diagnostics = reactive(as.data.frame(as.list(current()$fit$diagnostics))),
+      diagnostics = reactive({
+        result <- current()
+        p <- result$calibration$p
+        forecast_residual_q(result$fit$residual, p$order, p$lag)
+      }),
       lags = reactive({
         result <- current()
         lag <- result$calibration$p$lag
-        series <- list(Original = result$series$y)
-        d <- result$calibration$p$order[2L]
-        if (!is.null(result$fit$residual)) {
-          series$Differenced <- if (d > 0L) diff(series$Original, differences = d) else series$Original
-          series$Residual <- result$fit$residual
-        }
+        series <- forecast_input_series(result)
         do.call(rbind, lapply(names(series), function(name) {
           table <- forecast_correlogram(series[[name]], lag)
           if (nrow(table)) cbind(Series = name, table) else NULL
@@ -341,13 +334,12 @@ forecasting_server <- function(id, data, entry, flow) {
     })
     output$series_diagnostics <- renderPlot({
       result <- current()
-      d <- result$calibration$p$order[2L]
-      par(mfrow = c(2,2), mar = c(4,4,2,1))
-      plot(result$series$y, type = "l", xlab = "Period", ylab = "Demand", main = "Original")
-      plot(if (d > 0L) diff(result$series$y, differences = d) else result$series$y, type = "l",
-           xlab = "Period", ylab = "Transformed demand", main = paste("Differenced series, d =", d))
-      plot(result$fit$residual, type = "l", xlab = "Period", ylab = "Innovation", main = "Residual series")
-      hist(result$fit$residual, xlab = "Innovation", main = "Residual distribution", col = "grey80")
+      par(mfrow = c(1, 2), mar = c(4, 4, 2, 1))
+      residual <- result$fit$residual
+      plot(residual, type = "l", xlab = "Period", ylab = "Error", main = "Residuals over time")
+      abline(h = 0, lty = 2, col = "grey45")
+      lags <- forecast_correlogram(residual, result$calibration$p$lag, include_pacf = FALSE)
+      forecast_plot_lags(lags, "ACF", "Residual ACF")
     })
     comparison_plot <- function() {
       result <- current()

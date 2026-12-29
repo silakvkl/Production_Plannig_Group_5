@@ -1,5 +1,11 @@
 # Project status
 
+## December 29, 2026 classroom photo review
+
+Reviewed five classroom PDFs for Weeks 2–6 alongside Assignments 2–3, the module prompts and the text lecture notes. Week 3 p. 19 shows centered moving-average endpoint values 18.8125 and 20.5625, now used by the Seasonal Decomposition calculation without a separate option. Week 4 pp. 7–8 and 29 support the Box–Pierce Q statistic and the residual white-noise check. Box–Jenkins retains the input-series ACF and PACF and reports the residual series, residual ACF and Q test. The standalone residual PACF, histogram, information criteria and conditional forecast intervals were removed. Automatic model orders compare the selected training error at a fixed differencing order with shared assessment periods. Weeks 5–6 support the existing aggregate planning methods.
+
+All six clean-session R test suites passed. The desktop check verified both endpoint values, automatic MAD, the Q statistic table, input-series correlation plots, the residual check and the two-column forecast output. The ARIMA reference of 78.81 is a fixed-coefficient example. The different Densepack costs in the two source sets are recorded in `REQUIREMENTS.md`.
+
 ## December 29, 2026 From-to Chart assignment check
 
 The Assignment 4 From-to Chart highlights the largest positive movement costs within the cost matrix. All ties are highlighted and totals are kept outside that comparison. Zero-cost inputs return a zero total and an empty ranked table. The separate ranked table and numeric CSV export remain available.

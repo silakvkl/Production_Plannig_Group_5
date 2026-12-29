@@ -1745,16 +1745,16 @@
       "checksum": "b2697ec872b2af17ff9d552be102c8e3"
     },
     "R/forecasting.R": {
-      "checksum": "e1cf77b5e22d77739f869cbac0af2d4f"
+      "checksum": "e45e6695a75bb84193e672258366f5a9"
     },
     "R/forecasting_data.R": {
-      "checksum": "ad9c3bc4aa36ec3d4a159353991f1798"
+      "checksum": "a17d4754eb5a3c29e0710da214930e67"
     },
     "R/forecasting_models.R": {
-      "checksum": "de424395dfce2e962d7acf4529f99ca8"
+      "checksum": "c86a70b3d4ccf58a07196de4b6a8ee09"
     },
     "R/forecasting_selection.R": {
-      "checksum": "f0111fa5e2b0b6a1627cb574aeb084cc"
+      "checksum": "dd833ad4812b4fbde6a747cea533576d"
     },
     "R/help.R": {
       "checksum": "002b778d0c2c272a674d041fa1e51287"

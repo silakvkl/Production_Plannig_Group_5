@@ -36,7 +36,6 @@ p$season <- demo$season
 quick <- forecast_fit(demo$y, 5, "quick_seasonal", p)
 equal(quick$future, c(16.05,12.15,13.775,17.1,23.05))
 p$season <- 4L
-p$pad_edges <- TRUE
 decomp <- forecast_fit(forecast_example("decomposition")$y, 4, "decomposition", p)
 equal(decomp$steps$Centered_average, c(18.8125,18.8125,18.5,19.125,20,21.125,20.5625,20.5625))
 equal(decomp$future, c(12.93,25.35,34.81,24.45), .003)
@@ -68,7 +67,11 @@ for (method in forecast_box) {
   equal(ans$coefficients$Course_MA_b[ma_terms], -coef(ref)[ma_terms])
   stopifnot(all(is.na(ans$coefficients$Course_MA_b[!ma_terms])))
   equal(ans$future, predict(ref, n.ahead = 5)$pred)
-  equal(ans$se, predict(ref, n.ahead = 5)$se)
+  residuals <- ans$residual[is.finite(ans$residual)]
+  q <- forecast_residual_q(residuals, chosen$p$order, 10L)
+  ac <- as.numeric(acf(residuals, plot = FALSE, lag.max = q$Lags)$acf)[-1L]
+  equal(q$Q, length(residuals) * sum(ac^2))
+  equal(q$Degrees_of_freedom, q$Lags - sum(chosen$p$order[c(1, 3)]))
 }
 lags <- forecast_correlogram(y, 10)
 equal(lags$ACF, acf(y, plot = FALSE, lag.max = 10)$acf[-1])
@@ -82,7 +85,9 @@ for (method in forecast_smooth) {
   setting <- forecast_calibrate(datasets::AirPassengers, method, p, TRUE)
   stopifnot(is.finite(setting$score), all(unlist(setting$p[c("alpha","beta","gamma")]) >= 0))
 }
-stopifnot(is.finite(forecast_calibrate(y, "arima", p, TRUE)$score))
+automatic_box <- forecast_calibrate(y, "arima", p, TRUE)
+stopifnot(is.finite(automatic_box$score), automatic_box$criterion == "MAD",
+          !"PACF" %in% names(forecast_correlogram(y, 10L, include_pacf = FALSE)))
 equal(forecast_fixed_arima_example(1, 0)$Forecast, 78.808)
 equal(forecast_fixed_arima_example(1, 2)$Forecast, 77.408)
 comparison <- forecast_compare(y, 3, c("moving_average","holt","arima"), p, TRUE)

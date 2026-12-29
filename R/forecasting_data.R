@@ -9,7 +9,7 @@ forecast_example <- function(key) {
     holt = list(y = aircraft, alpha = .1, beta = .1, level = 200, slope = 10, initialization = "Manual", horizon = 4),
     quick_seasonal = list(y = c(16.2,12.2,14.2,17.3,22.5,17.3,11.5,15,17.6,23.5,
                                14.6,13.1,13,16.9,21.9,16.1,11.8,12.9,16.6,24.3), season = 5, horizon = 5),
-    decomposition = list(y = seasonal, season = 4, horizon = 4, pad_edges = TRUE),
+    decomposition = list(y = seasonal, season = 4, horizon = 4),
     winters = list(y = c(16,33,34,26), season = 4, alpha = .2, beta = .1, gamma = .1,
                    initialization = "Manual", level = 23.06, slope = .875, factors = ".59,1.11,1.38,.92", horizon = 6),
     demo = {

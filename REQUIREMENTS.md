@@ -6,6 +6,20 @@ Assignment requirements take precedence over Project Setup for academic scope. L
 
 The user requested a method suggestion at data load and an English PDF describing all five modules. The Forecasting preview uses the existing methods and chronological comparison from `Module_1_Forecasting.md` §2.4 and §3.2–3.3. It uses standard settings and one-step MAD, with a 120-observation cap and a moving-average fallback for three to seven observations. Automatic seasonal screening is limited to regular monthly dates. The full method settings and comparison remain available. Aggregate Planning proposes a starting strategy based on demand per working day using the Chase and Level approaches from `Module_2_Aggregate_Planning.md` §4.1. Its existing cost and feasibility ranking requires the planning inputs and a completed comparison. Guidance does not change the input dataset or run a full planning optimization.
 
+## Classroom photo review for Forecasting and Aggregate Planning
+
+Page references count pages in the submitted PDF files. The classroom photos supplement Assignments 2–3, the two module prompts and the text lecture notes.
+
+| Source | Evidence and application decision |
+|---|---|
+| `Ppc 2hafta_261028_142753.pdf` pp. 1–7, 9–14 and `341 3hafta_261006_180259.pdf` pp. 1–16 | Moving averages, weighted averages, smoothing, least-squares initialization and Holt. Assignment 2 excludes a standalone regression module. |
+| `341 3hafta_261006_180259.pdf` pp. 17–30 | Quick seasonal factors, decomposition and Winters. Page 19 explicitly averages the two nearest interior CMAs at each end. In the eight-quarter example, the first and last two CMAs are 18.8125 and 20.5625. Use this step directly in decomposition. Week 2 lecture PDF p. 5 describes additive and multiplicative seasonal patterns. |
+| `Ppc 4hafta_261115_165137.pdf` pp. 5–8, 14–22, 26–29 | Sample ACF/PACF, differencing, maximum-likelihood or least-squares parameter estimation, and evaluation of residuals for white noise. The classroom statistic is Box–Pierce Q. The app retains an input-series ACF/PACF, a residual series and ACF, and the Q test when usable. Residual PACF, the residual histogram, additional information criteria and the 80%/95% forecast interval columns were removed during the review. The automatic order search uses the assignment's MAD, MSE or MAPE on a common training range. Historical fit scores and chronological comparison scores are separate. |
+| `Ppc 5hafta_261115_191947.pdf` pp. 9–21 | Costs, Chase, Level, Hybrid, productivity K and cumulative net demand. These support the current heuristic plans and cost comparisons. |
+| `Ppc 6hafta_261115_200916.pdf` pp. 12–22 | Transportation and Northwest Corner, LP decisions and costs, whole-worker recalculation, integer versus fractional plans, and square-root disaggregation. The existing chronological transportation assumptions and course-prompt comparison are recorded below. |
+
+The Week 4 worked ARIMA forecast on pp. 28–29 is 78.81 from supplied coefficients. The fixed-coefficient check returns 78.808 before rounding. The fitted series used to estimate those coefficients is unavailable. The existing fitted ARIMA uses the documented no-drift convention for differenced models. Week 6 p. 19 displays a Densepack LP cost of 379,320.90. The implemented benchmark uses the previously reviewed inputs and obtains 379,291.92. The review did not adopt different numeric input assumptions from the new photo example.
+
 ## Assignment 1 — Application structure and existing modules
 
 | Requirement | Application area |
@@ -66,9 +80,9 @@ The assignment describes cheapest-cell-first as optimal. The greedy method can p
 
 - Forecasting uses Week 2 PDF pages 8–18 and Nahmias Chapter 2, printed pages 64–103. The stationary moving average repeats the latest window mean at every future step. The weighted method recursively uses each forecast as the next input.
 - The Holt aircraft example matches the displayed one-step predictions. Recomputing their mean absolute deviation gives about 41.28. The lecture's 39.3 summary does not match those predictions and actuals.
-- Nahmias pads unavailable centered-average endpoints with adjacent centered-average means in his example. The app exposes that option and also supports the lecture's available-center method.
-- Winters regression uses only the initial two complete cycles. Manual initial factors reproduce the course example. The rolling normalization option can be enabled independently.
-- The Box–Jenkins section uses maximum likelihood and fixed-d AICc ranking for candidate orders. The original-scale 80% and 95% prediction intervals use conditional innovation variance. The differencing heuristic is a screening tool. The full textbook ARIMA estimation history is unavailable, so its fixed-coefficient illustration and coefficient-estimation demonstration are identified separately.
+- Seasonal decomposition fills missing centered averages at each end using the two nearest usable averages. The Week 3 classroom photo PDF p. 19 shows the same step as the worked example in Nahmias.
+- Winters regression uses only the initial two complete cycles. Manual initial factors reproduce the course example.
+- Box–Jenkins estimates coefficients by maximum likelihood. The automatic order search compares the selected forecast error at a fixed differencing order over shared training periods. The differencing suggestion screens the early autocorrelation and trend. The classroom residual check uses Box–Pierce Q and the residual ACF.
 - Aggregate planning uses Week 3–4 PDF pages 5–21 and Nahmias Chapter 3, printed pages 133–157. Full production with rounded-up workers can exceed the exact ending target. The feasibility check reports the gap. The solver can use idle capacity when enabled.
 - The Oldies and Level 3 slides omit displayed inventory costs from the cited totals. Applying the input holding cost to every ending inventory, including terminal inventory, gives 222,000 and 130,500 respectively. The transportation lecture uses mixed subcontracting amounts and a future-to-past allocation. Applying stated costs and chronological routes gives 448,080 at optimum.
 - The family allocation minimizes annual setup cost at a fixed aggregate lot. The square-root factor is based on setup cost times annual usage. Holding cost has already informed the aggregate lot and is outside this objective. The course material provides the formula and bounds. The numerical family fixture is synthetic.

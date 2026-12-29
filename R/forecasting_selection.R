@@ -1,7 +1,7 @@
 forecast_defaults <- function() {
   list(window = 3L, max_window = 8L, weights = c(.5, .3, .2), alpha = .2, beta = .1, gamma = .1,
        baseline = 4L, initialization = "Regression", level = 100, slope = 0, factors = 1,
-       season = 4L, variant = "Multiplicative", pad_edges = FALSE, normalize_season = FALSE, order = c(1L, 0L, 1L),
+       season = 4L, variant = "Multiplicative", order = c(1L, 0L, 1L),
        max_order = c(2L, 2L, 2L), auto_difference = TRUE, lag = 16L, metric = "MAD")
 }
 
@@ -46,19 +46,26 @@ forecast_calibrate <- function(y, method, p, automatic) {
     ps <- if (method == "ma") 0L else seq.int(as.integer(method %in% c("ar", "arma")), p$max_order[1L])
     qs <- if (method == "ar") 0L else seq.int(as.integer(method %in% c("ma", "arma")), p$max_order[3L])
     orders <- expand.grid(p = ps, q = qs)
-    orders <- orders[orders$p + orders$q <= min(5L, floor((n - 4L)/3L)), , drop = FALSE]
+    complexity <- orders$p + orders$q
+    usable <- complexity <= min(5L, floor((n - 4L)/3L)) & n - p$order[2L] > pmax(7L, 2L * complexity + 3L)
+    orders <- orders[usable, , drop = FALSE]
+    analysis_require(nrow(orders) > 0L, "There are too few observations for the selected search range.")
+    complexity <- complexity[usable]
+    # Score every order over the same training observations beyond initialization.
+    window <- seq.int(p$order[2L] + max(complexity) + 2L, n)
     candidates <- lapply(seq_len(nrow(orders)), function(i) {
       candidate <- p
       candidate$order[c(1L, 3L)] <- unlist(orders[i, ], use.names = FALSE)
       model <- analysis_attempt(function() forecast_box_fit(y, 1L, candidate))
-      list(p = candidate, score = if (is.null(model$error)) model$diagnostics[["AICc"]] else Inf)
+      score <- if (is.null(model$error)) forecast_metrics(y[window], model$fitted[window])[[p$metric]] else NA_real_
+      list(p = candidate, score = score)
     })
     scores <- vapply(candidates, function(candidate) candidate$score, numeric(1))
-    analysis_require(any(is.finite(scores)), "No Box–Jenkins order converged within the selected search range.")
-    winner <- candidates[[which.min(scores)]]
-    return(c(winner, list(status = sprintf("Best convergent fit of %s candidates (p: %s; q: %s; d: %s)",
-                                           nrow(orders), paste(range(ps), collapse = "–"), paste(range(qs), collapse = "–"), p$order[2L]),
-                          criterion = "AICc at fixed differencing order")))
+    analysis_require(any(is.finite(scores)), "No Box–Jenkins order returned a usable training error within the selected search range.")
+    winner <- candidates[[order(scores, complexity)[1L]]]
+    return(c(winner, list(status = sprintf("Compared %s orders over training periods %s–%s at d = %s.",
+                                           nrow(orders), min(window), max(window), p$order[2L]),
+                          criterion = p$metric)))
   }
   if (!automatic || method %in% c("quick_seasonal", "decomposition")) {
     return(list(p = p, status = "Configured inputs", criterion = "None", score = NA_real_))
