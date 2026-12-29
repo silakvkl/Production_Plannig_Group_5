@@ -16,13 +16,10 @@ analysis_method_groups <- function(choices) {
   lapply(choices, function(group) setNames(names(group), group))
 }
 
-analysis_workspace_panels <- function(entry, workspace) {
-  routes <- module_routes(entry)
-  keys <- sub(paste0("^", entry$id, "__"), "", names(routes))
-  pages <- setNames(lapply(names(routes), function(route) {
-    div("data-analysis-host" = route, if (identical(route, entry$landing)) workspace)
-  }), keys)
-  analysis_panels(entry$id, entry, pages)
+analysis_workspace <- function(entry, content) {
+  # Keep editable tables and inputs mounted across methods in the same module.
+  condition <- sprintf("typeof input.page === 'string' && input.page.startsWith('%s__')", entry$id)
+  conditionalPanel(condition, role = "region", `aria-label` = entry$title, content)
 }
 
 analysis_method_navigation <- function(input, session, entry, flow) {

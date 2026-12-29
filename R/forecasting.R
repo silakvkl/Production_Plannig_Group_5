@@ -1,6 +1,10 @@
 forecasting_ui <- function(id, entry) {
+  analysis_panels(id, entry, list())
+}
+
+forecasting_workspace_ui <- function(id) {
   ns <- NS(id)
-  panel <- div(
+  div(
     "data-analysis-workspace" = id,
     section_card(
       "Historical Demand",
@@ -33,7 +37,6 @@ forecasting_ui <- function(id, entry) {
     ),
     uiOutput(ns("result"))
   )
-  analysis_workspace_panels(entry, panel)
 }
 
 forecast_parameter_ui <- function(ns) {
@@ -205,8 +208,9 @@ forecasting_server <- function(id, data, entry, flow) {
         steps <- data.frame(Period = series$period, Actual = y, Forecast = fit$fitted, Error = fit$fitted - y)
         if (!is.null(fit$steps)) steps <- cbind(steps, fit$steps)
         future <- data.frame(Period = forecast_periods(series, h), Forecast = fit$future)
-        if (!is.null(fit$se)) for (coverage in c(80, 95)) {
-          margin <- qnorm((1+coverage/100)/2)*fit$se
+        standard_error <- fit[["se"]]
+        if (!is.null(standard_error)) for (coverage in c(80, 95)) {
+          margin <- qnorm((1+coverage/100)/2)*standard_error
           future[[paste0("Lower_", coverage)]] <- future$Forecast - margin
           future[[paste0("Upper_", coverage)]] <- future$Forecast + margin
         }

@@ -1652,7 +1652,7 @@
   },
   "files": {
     "app.R": {
-      "checksum": "d26456d2c817ff0775d291f16f975105"
+      "checksum": "a3042ef69d9c0162257b97adba5232ab"
     },
     "data/examples/monthly_demand.csv": {
       "checksum": "7430a54ee82255f255794fdd20084dba"
@@ -1685,7 +1685,7 @@
       "checksum": "4fc8cb24505b75ad16d7ab4fc982bb24"
     },
     "R/aggregate_planning.R": {
-      "checksum": "e4094a160621e5d44eb3d1303f7c1078"
+      "checksum": "fee18f11ce83fdbeabcc58da350763e3"
     },
     "R/aggregate_transportation.R": {
       "checksum": "84498b7553d4ee9509a941088d20b348"
@@ -1697,7 +1697,7 @@
       "checksum": "3a751493fcdc4beca98dfabd5709003f"
     },
     "R/analysis_workspace.R": {
-      "checksum": "e36cb8ad4de9f296a4d7b40a5d6edf6e"
+      "checksum": "91d8c60eb2be7267532be74c17946e25"
     },
     "R/dashboard.R": {
       "checksum": "d7c7650525eaaef2d6256f0e143a900f"
@@ -1745,7 +1745,7 @@
       "checksum": "b2697ec872b2af17ff9d552be102c8e3"
     },
     "R/forecasting.R": {
-      "checksum": "fd4b98750ba5357b10ab265419700d34"
+      "checksum": "13d378feb107f8dd7df2ff8ea1d769d4"
     },
     "R/forecasting_data.R": {
       "checksum": "ad9c3bc4aa36ec3d4a159353991f1798"
@@ -1778,7 +1778,7 @@
       "checksum": "79ac937316e3135b5f171d081a334542"
     },
     "www/navigation.js": {
-      "checksum": "8878138da0696fa99299a39ace924286"
+      "checksum": "050d04f89dda16f78764c6610f39a5c8"
     },
     "www/styles.css": {
       "checksum": "d19c366ffa4bdf43c15dcf915b638ac2"

@@ -1,5 +1,11 @@
 # Project status
 
+## December 29, 2026 calculation workspace correction
+
+Forecasting and Aggregate Planning keep their editable calculation workspace mounted and display it for every method route through Shiny. Changing methods keeps the input data, updates the selected method, and invalidates results from the preceding calculation. The calculation panels do not rely on the navigation script moving their contents. Forecast plots use prediction intervals only when a method returns forecast standard errors, so seasonal factors remain separate from interval data.
+
+The desktop browser check opened and ran each of the 11 Forecasting methods and eight Aggregate Planning methods. It verified populated result tables on every route, forecast charts and Box–Jenkins coefficients, the Densepack LP benchmark, and the transportation optimum. A separate regression check used the previous navigation script and opened working Holt and LP screens. The six R suites passed, including a repeat of the Forecasting suite after the plot correction.
+
 ## December 29, 2026 sidebar revision
 
 Forecasting and Aggregate Planning expose their grouped course methods in the sidebar. Opening a method selects it in the module workspace. Single-method analysis and automatic comparison are available inside the workspace, with shared input data retained when changing methods. Facility Layout, Facility Location and Inventory Planning retain their grouped method navigation.

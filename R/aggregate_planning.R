@@ -1,7 +1,11 @@
 aggregate_planning_ui <- function(id, entry) {
+  analysis_panels(id, entry, list())
+}
+
+aggregate_planning_workspace_ui <- function(id) {
   ns <- NS(id)
   workforce_plan <- "input.method !== 'square_root' || input.selection === 'Automatic comparison'"
-  panel <- div(
+  div(
     "data-analysis-workspace" = id,
     section_card(
       "Strategy Selection",
@@ -48,7 +52,6 @@ aggregate_planning_ui <- function(id, entry) {
     section_card(NULL, actionButton(ns("run"), "Run Planning Analysis", class = "btn-primary"), uiOutput(ns("state"))),
     uiOutput(ns("result"))
   )
-  analysis_workspace_panels(entry, panel)
 }
 
 aggregate_config_ui <- function(ns) {

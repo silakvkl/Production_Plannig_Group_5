@@ -104,7 +104,9 @@ ui <- bslib::page_fluid(
       workspace_header(),
       tags$main(
         id = "workspace_content", class = "workspace-content",
-        do.call(bslib::navset_hidden, c(unname(panels), list(id = "page", selected = "dashboard")))
+        do.call(bslib::navset_hidden, c(unname(panels), list(id = "page", selected = "dashboard"))),
+        analysis_workspace(registry[["forecasting"]], forecasting_workspace_ui("forecasting")),
+        analysis_workspace(registry[["aggregate_planning"]], aggregate_planning_workspace_ui("aggregate_planning"))
       )
     )
   )

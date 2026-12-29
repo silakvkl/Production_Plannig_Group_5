@@ -57,14 +57,6 @@
 
   $(document).on("shiny:inputchanged", (event) => {
     if (event.name !== "page") return;
-    const route = String(event.value || "");
-    const moduleId = route.split("__")[0];
-    const host = document.querySelector(`[data-analysis-host="${CSS.escape(route)}"]`);
-    const panel = document.querySelector(`[data-analysis-workspace="${CSS.escape(moduleId)}"]`);
-    if (host && panel && panel.parentElement !== host) {
-      host.appendChild(panel);
-      $(window).trigger("resize");
-    }
     sidebar.querySelectorAll(".side-group").forEach((group) => group.classList.remove("active-group"));
     sidebar.querySelectorAll("button[data-route]").forEach((link) => {
       const selected = link.dataset.route === event.value;
