@@ -152,6 +152,45 @@ forecast_compare <- function(y, h, methods, p, automatic) {
   list(table = comparison, candidates = candidates, winner = comparison$ID[which(is.finite(comparison[[p$metric]]))[1L]])
 }
 
+forecast_first_look <- function(rows) {
+  series <- forecast_input(rows)
+  # Bound the work on upload while retaining the most recent complete history.
+  y <- tail(series$y, 120L)
+  p <- forecast_defaults()
+  p$window <- min(p$window, length(y) - 1L)
+  method <- "moving_average"
+  score <- NULL
+  if (length(y) >= 8L) {
+    methods <- c("moving_average", "weighted_average", "simple_smoothing", "holt", forecast_box)
+    if (series$type %in% c("months", "calendar_dates")) {
+      p$season <- 12L
+      methods <- c(methods, forecast_seasonal)
+    }
+    comparison <- forecast_compare(y, 1L, methods, p, automatic = FALSE)
+    analysis_require(!is.na(comparison$winner), "There is no usable one-period comparison for this series.")
+    method <- comparison$winner
+    chosen <- comparison$table[comparison$table$ID == method, , drop = FALSE]
+    score <- sprintf("Lowest one-period validation MAD of %.4g across %s usable assessments and %s evaluated methods.",
+                     chosen$MAD, chosen$Count, sum(is.finite(comparison$table$MAD)))
+  }
+  calibration <- forecast_calibrate(y, method, p, automatic = FALSE)
+  prediction <- forecast_fit(y, 1L, method, calibration$p, historical = FALSE)$future[1L]
+  analysis_require(is.finite(prediction), "There is no finite one-period preview for this series.")
+  list(method = method, prediction = prediction, period = forecast_periods(series, 1L),
+       observations = length(y), score = score, window = p$window)
+}
+
+forecast_first_look_ui <- function(value, next_step = NULL) {
+  if (!is.null(value$error)) return(p(value$error))
+  tagList(
+    p(tags$strong(forecast_names[[value$method]]), "is suggested.",
+      if (is.null(value$score)) sprintf("At least eight observations are needed to rank methods. This preview uses a %s-period window.", value$window)
+      else value$score),
+    p(sprintf("Next-period preview (%s): %.5g. Based on the latest %s observations and standard settings.",
+              value$period, value$prediction, value$observations)),
+    next_step)
+}
+
 forecast_parameter_text <- function(method, p) {
   if (method %in% forecast_box) return(sprintf("(%s)", paste(p$order, collapse = ", ")))
   if (method == "moving_average") return(paste("Window", p$window))

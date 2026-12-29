@@ -70,6 +70,26 @@ aggregate_label_plan <- function(d, p, method) {
   aggregate_transport(d, p, method)
 }
 
+aggregate_first_look <- function(rows, horizon = 0L) {
+  limit <- analysis_integer(horizon, 0L, nrow(rows), "Planning horizon")
+  data <- aggregate_data(if (limit > 0L) head(rows, limit) else rows)
+  load <- range(data$Demand / data$Working_days)
+  analysis_require(all(is.finite(load)), "Demand per working day must be finite.")
+  method <- if (isTRUE(all.equal(load[1L], load[2L]))) "level" else "chase"
+  list(method = method, load = load)
+}
+
+aggregate_first_look_ui <- function(value, next_step = NULL) {
+  if (!is.null(value$error)) return(p(value$error))
+  description <- if (value$method == "level") "Demand per working day is constant across the selected periods."
+  else "Demand per working day varies across the selected periods. Use Chase to see the workforce needed to follow it."
+  tagList(
+    p(tags$strong(aggregate_names[[value$method]]), "is a starting point.", description),
+    p(sprintf("Demand per working day ranges from %.5g to %.5g units. Review productivity, costs and capacity, then choose Compare methods and run planning to rank feasible workforce plans.",
+              value$load[1L], value$load[2L])),
+    next_step)
+}
+
 aggregate_candidate <- function(d, p, method, manual = FALSE) {
   analysis_attempt(function() {
     if (!manual && method %in% c("level","mixed")) p$levels <- numeric()

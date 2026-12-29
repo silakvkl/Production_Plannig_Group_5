@@ -2,6 +2,10 @@
 
 Assignment requirements take precedence over Project Setup for academic scope. Lecture notes and the sixth-edition Nahmias textbook guide the formulas and examples. Detailed implementation and published-example verification belong to each approved calculation phase.
 
+## December 29 data-loading guidance
+
+The user requested a method suggestion at data load and an English PDF describing all five modules. The Forecasting preview uses the existing methods and chronological comparison from `Module_1_Forecasting.md` §2.4 and §3.2–3.3. It uses standard settings and one-step MAD, with a 120-observation cap and a moving-average fallback for three to seven observations. Automatic seasonal screening is limited to regular monthly dates. The full method settings and comparison remain available. Aggregate Planning proposes a starting strategy based on demand per working day using the Chase and Level approaches from `Module_2_Aggregate_Planning.md` §4.1. Its existing cost and feasibility ranking requires the planning inputs and a completed comparison. Guidance does not change the input dataset or run a full planning optimization.
+
 ## Assignment 1 — Application structure and existing modules
 
 | Requirement | Application area |

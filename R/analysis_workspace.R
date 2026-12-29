@@ -113,7 +113,7 @@ analysis_upload_ui <- function(id, include_shared = TRUE) {
   )
 }
 
-analysis_suggest_columns <- function(rows, fields, optional) {
+analysis_suggest_columns <- function(rows, fields, optional, guess_demand = TRUE) {
   aliases <- list(period = c("period", "periodname", "month", "week", "year", "date", "time"),
                   demand = c("demand", "demandforecast", "forecastdemand", "forecast"),
                   days = c("days", "workingdays", "workdays", "daysperperiod"),
@@ -128,11 +128,21 @@ analysis_suggest_columns <- function(rows, fields, optional) {
   }, character(1))
   taken <- picked[!is.na(picked) & nzchar(picked)]
   unresolved <- setdiff(which(is.na(picked)), which(fields %in% optional))
-  if (length(unresolved) == 1L && fields[unresolved] == "demand" && length(setdiff(names(rows), taken)) == 1L) {
+  if (guess_demand && length(unresolved) == 1L && fields[unresolved] == "demand" && length(setdiff(names(rows), taken)) == 1L) {
     column <- setdiff(names(rows), taken)
     if (is.numeric(rows[[column]])) picked[unresolved] <- column
   }
   setNames(picked, fields)
+}
+
+analysis_mapped_rows <- function(rows, columns) {
+  mapped <- lapply(columns, function(name) {
+    if (!nzchar(name)) return(as.character(seq_len(nrow(rows))))
+    column <- rows[[name]]
+    analysis_require(!is.list(column), paste("The column has mixed cell types:", name))
+    as.character(column)
+  })
+  as.data.frame(mapped, stringsAsFactors = FALSE)
 }
 
 analysis_upload_server <- function(id, shared, fields, optional, on_import) {
@@ -198,15 +208,7 @@ analysis_upload_server <- function(id, shared, fields, optional, on_import) {
       nonblank <- selected[nzchar(selected)]
       analysis_require(all(nonblank %in% names(rows)) && !anyDuplicated(nonblank),
                        "Select a different column for each field.")
-      mapped <- lapply(names(fields), function(key) {
-        name <- selected[[key]]
-        if (!nzchar(name)) return(seq_len(nrow(rows)))
-        column <- rows[[name]]
-        analysis_require(!is.list(column), paste("The column has mixed cell types:", name))
-        as.character(column)
-      })
-      names(mapped) <- names(fields)
-      on_import(as.data.frame(mapped, stringsAsFactors = FALSE))
+      on_import(analysis_mapped_rows(rows, selected))
       message(notice("Data loaded into the input table below.", "success"))
     }))
   })

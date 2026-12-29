@@ -1,5 +1,11 @@
 # Project status
 
+## December 29, 2026 guidance on data load
+
+Dashboard, Data, Forecasting and Aggregate Planning now display method suggestions when the required demand inputs are available. Forecasting previews the next period using a chronological comparison or a short-series moving average. Aggregate Planning recommends a starting strategy using demand per working day and leaves the cost ranking in its full comparison. Either workspace can select its suggestion without replacing the data or running the configured calculation.
+
+All six R suites passed in a clean R 4.6.0 session. Desktop browser checks verified the initial CSV and XLSX loads, a synthetic sample, preservation after a failed replacement, imports from the shared dataset and application of both suggestions. A second desktop check ran every one of the 11 Forecasting and eight Aggregate Planning methods and checked their outputs. The English capabilities guide covers the five modules and shared workflow.
+
 ## December 29, 2026 calculation workspace correction
 
 Forecasting and Aggregate Planning keep their editable calculation workspace mounted and display it for every method route through Shiny. Changing methods keeps the input data, updates the selected method, and invalidates results from the preceding calculation. The calculation panels do not rely on the navigation script moving their contents. Forecast plots use prediction intervals only when a method returns forecast standard errors, so seasonal factors remain separate from interval data.

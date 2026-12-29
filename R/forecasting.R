@@ -15,6 +15,7 @@ forecasting_workspace_ui <- function(id) {
       uiOutput(ns("example_note")),
       analysis_editor_ui(ns("editor"), "Double-click cells to edit period labels or observations. Use ascending ISO dates, ordered period numbers, or labels in time order.")
     ),
+    uiOutput(ns("guidance")),
     section_card(
       "Forecast Configuration",
       div(class = "analysis-grid",
@@ -154,6 +155,22 @@ forecasting_server <- function(id, data, entry, flow) {
     analysis_method_navigation(input, session, entry, flow)
     editor <- analysis_editor_server("editor", data.frame(period = 1:3, demand = rep("", 3L)))
     analysis_upload_server("upload", data, c(period = "Period or time column", demand = "Demand column"), "period", editor$set)
+    guidance <- reactive({
+      rows <- editor$rows()
+      req(any(!is.na(rows$demand) & nzchar(trimws(rows$demand))))
+      analysis_attempt(function() forecast_first_look(rows))
+    })
+    output$guidance <- renderUI({
+      value <- guidance()
+      next_step <- if (is.null(value$error)) actionButton(ns("apply_guidance"), "Use Suggested Method")
+      section_card("Forecast Suggestion", forecast_first_look_ui(value, next_step))
+    })
+    observeEvent(input$apply_guidance, {
+      method <- req(guidance()$method)
+      updateSelectInput(session, "selection", selected = "Manual")
+      updateSelectInput(session, "method", selected = method)
+      flow$open_page(paste0(id, "__", method))
+    })
     example_note <- reactiveVal(NULL)
     output$example_note <- renderUI(example_note())
     observeEvent(input$example, {

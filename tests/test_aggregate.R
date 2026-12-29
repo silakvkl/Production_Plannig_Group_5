@@ -5,6 +5,10 @@ equal <- function(actual, expected,tolerance=1e-7) {
   stopifnot(isTRUE(all.equal(as.numeric(actual),as.numeric(expected),tolerance=tolerance)))
 }
 densepack <- aggregate_examples("densepack")
+balanced_rows <- data.frame(period = c("Jan", "Feb"), demand = c(200, 220), days = c(20, 22))
+stopifnot(aggregate_first_look(balanced_rows)$method == "level",
+          aggregate_first_look(densepack$rows)$method == "chase",
+          aggregate_first_look(densepack$rows, 1L)$method == "level")
 p <- modifyList(aggregate_defaults(),densepack$settings)
 p$changes <- 5
 p$levels <- numeric()

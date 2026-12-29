@@ -32,6 +32,7 @@ dashboard_ui <- function(id, entry, registry) {
         dataset_sample_controls(data_ns, "dashboard_")
       )
     ),
+    uiOutput(data_ns("dashboard_guidance")),
     div(
       class = "dashboard-section-heading",
       tags$h2("Planning Modules")

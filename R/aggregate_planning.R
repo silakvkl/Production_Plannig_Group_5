@@ -28,6 +28,7 @@ aggregate_planning_workspace_ui <- function(id) {
           uiOutput(ns("transfer_message"))),
         analysis_editor_ui(ns("periods"), "Double-click cells to edit period names, demand, and working days. Include one row per planning period."),
         numericInput(ns("horizon"), "Periods to plan (0 uses all rows)", 0, min = 0, max = 36, step = 1)),
+      uiOutput(ns("guidance")),
       section_card("Plant and Cost Configuration", aggregate_config_ui(ns)),
       section_card("Productivity",
         radioButtons(ns("k_mode"), "Productivity source", c("Manual","Historical"), inline = TRUE),
@@ -128,6 +129,22 @@ aggregate_planning_server <- function(id, data, entry, flow) {
     families <- analysis_editor_server("families", aggregate_default_families())
     analysis_upload_server("upload", data, c(period = "Period column", demand = "Demand forecast column", days = "Working days column"),
                            "period", periods$set)
+    guidance <- reactive({
+      rows <- periods$rows()
+      req(any(!is.na(rows$demand) & nzchar(trimws(rows$demand))))
+      analysis_attempt(function() aggregate_first_look(rows, req(input$horizon)))
+    })
+    output$guidance <- renderUI({
+      value <- guidance()
+      next_step <- if (is.null(value$error)) actionButton(ns("apply_guidance"), "Use Suggested Strategy")
+      section_card("Planning Suggestion", aggregate_first_look_ui(value, next_step))
+    })
+    observeEvent(input$apply_guidance, {
+      method <- req(guidance()$method)
+      updateSelectInput(session, "selection", selected = "Manual")
+      updateSelectInput(session, "method", selected = method)
+      flow$open_page(paste0(id, "__", method))
+    })
     analysis_upload_server("history_upload", data, c(period = "Period column", units = "Units produced column",
                            workers = "Workers column", days = "Working days column"), "period", history$set)
     example_message <- reactiveVal(NULL)

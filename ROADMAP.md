@@ -6,6 +6,8 @@ Phases 1 and 2 contain the Assignment 2 and 3 calculation engines, the integrate
 
 The December update completed the source audit and backup and revisions to all five planning modules. The submission removes the Learning Curve starter, combines data upload and preview, and offers synthetic samples. Expandable module menus present course method groups, with comparisons available within Forecasting and Aggregate Planning. [Submission checklist and source decisions](REQUIREMENTS.md#submission-checklist)
 
+The data-loading update adds a first-pass method suggestion for recognized demand data and in each of the two demand workspaces. The capabilities guide documents inputs, methods and outputs across all five modules. [Data-loading guidance](REQUIREMENTS.md#december-29-data-loading-guidance)
+
 | Phase | Completion criteria |
 |---|---|
 | 0 · Application Framework and Architecture | Verify the English Shiny workspace, desktop and mobile navigation, CSV and workbook loading, worksheet selection, preview, input-column selection, replacement and isolated sessions. Generate the manifest from installed dependencies. |

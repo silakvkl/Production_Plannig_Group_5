@@ -5,6 +5,12 @@ equal <- function(actual, expected, tolerance = 1e-7) {
   stopifnot(isTRUE(all.equal(as.numeric(actual), as.numeric(expected), tolerance = tolerance)))
 }
 p <- forecast_defaults()
+short_preview <- forecast_first_look(data.frame(period = as.character(1:3), demand = c(10, 20, 30)))
+equal(short_preview$prediction, 25)
+stopifnot(short_preview$method == "moving_average", short_preview$window == 2L, is.null(short_preview$score))
+stable_preview <- forecast_first_look(data.frame(period = as.character(1:12), demand = rep(40, 12)))
+equal(stable_preview$prediction, 40)
+stopifnot(stable_preview$period == "13", grepl("3 usable assessments", stable_preview$score))
 wallace <- forecast_example("moving_average")$y
 ma <- forecast_fit(wallace, 3, "moving_average", p)
 equal(ma$fitted[4], 35/3)

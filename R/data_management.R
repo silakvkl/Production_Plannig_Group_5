@@ -15,6 +15,38 @@ dataset_sample_controls <- function(ns, prefix = "") {
   )
 }
 
+dataset_guidance <- function(rows) {
+  columns <- analysis_suggest_columns(rows, c("period", "demand", "days"), "period", guess_demand = FALSE)
+  demand <- gsub("[^a-z0-9]", "", tolower(columns[["demand"]]))
+  if (is.na(demand) || is.na(columns[["period"]])) {
+    return(section_card("Method Suggestions",
+      p("For a demand analysis, open Forecasting or Aggregate Planning and select the input columns in the module.")))
+  }
+  use_data <- p("Open the import section in the module, choose Use current dataset, and select Use This Data.")
+  forecasting <- NULL
+  if (demand == "demand") {
+    forecasting <- analysis_attempt(function() forecast_first_look(analysis_mapped_rows(rows, columns[c("period", "demand")])))
+  }
+  planning <- NULL
+  if (!is.na(columns[["days"]])) {
+    planning <- analysis_attempt(function() aggregate_first_look(analysis_mapped_rows(rows, columns)))
+  }
+  section_card("Method Suggestions",
+    if (!is.null(forecasting)) div(
+      tags$h3(class = "h6", "Forecasting"),
+      forecast_first_look_ui(forecasting, if (is.null(forecasting$error)) {
+        route_button(paste0("forecasting__", forecasting$method), "Open Forecasting")
+      })),
+    if (!is.null(planning)) div(
+      tags$h3(class = "h6 mt-3", "Aggregate Planning"),
+      aggregate_first_look_ui(planning, if (is.null(planning$error)) {
+        route_button(paste0("aggregate_planning__", planning$method), "Open Aggregate Planning")
+      })) else if (demand != "demand") p("For an aggregate plan, include a Working Days column with the demand forecast."),
+    if ((!is.null(forecasting) && is.null(forecasting$error)) || (!is.null(planning) && is.null(planning$error))) {
+      div(class = "mt-2", use_data)
+    })
+}
+
 data_management_ui <- function(id, entry) {
   ns <- NS(id)
   list(bslib::nav_panel(
@@ -25,6 +57,7 @@ data_management_ui <- function(id, entry) {
       section_card("Sample Data", dataset_sample_controls(ns))),
     section_card("Current Dataset", uiOutput(ns("upload_summary")),
       div(class = "work-actions", actionButton(ns("clear"), "Clear Dataset", class = "btn-outline-danger"))),
+    uiOutput(ns("guidance")),
     uiOutput(ns("preview_sections"))
   ))
 }
@@ -126,6 +159,10 @@ data_management_server <- function(id, entry) {
                 div(tags$dt("Columns"), tags$dd(ncol(rows))),
                 div(tags$dt("Missing values"), tags$dd(missing))))
     })
+
+    guidance <- reactive(dataset_guidance(req(state()$dataset)$rows))
+    output$guidance <- renderUI(guidance())
+    output$dashboard_guidance <- renderUI(guidance())
 
     output$preview_sections <- renderUI({
       dataset <- req(state()$dataset)

@@ -28,6 +28,13 @@ Run commands from the directory containing `app.R`. The application was tested w
 
 Inventory rates share an annual basis of 12 months, 52 weeks and the configured number of working days. The normal and discrete Newsvendor demand inputs refer to one selling period. Enter discrete probabilities as decimals that sum to 1. The `data/examples/` folder holds the shared sample and `data/templates/` contains the seven downloadable inventory input tables.
 
+### Method suggestions after data entry
+
+Dashboard and Data show a suggestion when standard demand columns are present. Forecasting and Aggregate Planning update their suggestions when you load, import, or edit their input rows. **Use Suggested Method** and **Use Suggested Strategy** select the suggested calculation in the workspace. Review the method settings before running it.
+
+- Forecasting shows a next-period preview based on standard parameters and up to the latest 120 observations. For at least eight observations, it ranks evaluable methods by one-step chronological MAD. For shorter usable series, it shows a moving-average preview. Monthly calendar data can qualify for 12-period seasonal methods when the training windows contain enough observations.
+- Aggregate Planning suggests Level for constant demand per working day and Chase for varying demand per working day. Review productivity, costs and capacity and run **Compare methods** to rank feasible workforce plans.
+
 ## Extend the application
 
 `app.R` contains the module registry. Each entry declares its navigation, data requirements and namespaced UI and server. Shiny loads files from `R/` automatically. Module UIs return a list of `bslib::nav_panel()` objects.
