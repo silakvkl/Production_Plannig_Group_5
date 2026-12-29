@@ -77,7 +77,7 @@ The assignment describes cheapest-cell-first as optimal. The greedy method can p
 
 | Requirement | Module area |
 |---|---|
-| Enter trips and distances, multiply by cost per distance, report row and column totals and grand total, and highlight the highest cells. | Facility Layout → From-to Chart |
+| Enter trips and distances, multiply by cost per distance, report row and column totals and grand total, and highlight the highest cells. | Facility Layout → From-to Chart highlights every movement cell tied for the largest positive cost in the matrix and also provides a ranked cost table. |
 | Solve machine-to-location assignments using Hungarian method, with forbidden pairs, dummy machines as needed, and total assignment cost. | Facility Layout → Assignment Model |
 | Evaluate each pairwise centroid exchange with rectilinear flow-distance cost, apply the best improving exchange, repeat, and record every candidate and cost in every iteration. | Facility Layout → Pairwise Exchange |
 | Calculate weighted site scores and rankings. | Facility Location → Weighted Factor Rating |

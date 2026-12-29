@@ -146,6 +146,19 @@ layout_tool_server <- function(id, key) {
     output$table <- DT::renderDT({
       rows <- selected()
       widget <- analysis_table(rows)
+      if (key == "from_to" && identical(rows, result()$tables[["Cell costs and totals"]])) {
+        costs <- as.matrix(rows[-nrow(rows), -c(1L, ncol(rows)), drop = FALSE])
+        largest <- max(costs)
+        if (largest > 0) {
+          cells <- which(costs == largest, arr.ind = TRUE)
+          for (column in unique(cells[, "col"])) {
+            row_ids <- cells[cells[, "col"] == column, "row"]
+            widget <- DT::formatStyle(widget, column + 1L,
+              backgroundColor = DT::styleRow(row_ids, "#d7eee7"),
+              fontWeight = DT::styleRow(row_ids, "bold"))
+          }
+        }
+      }
       decimals <- names(rows)[vapply(rows, function(column) {
         is.numeric(column) && any(is.finite(column) & column != trunc(column), na.rm = TRUE)
       }, logical(1))]

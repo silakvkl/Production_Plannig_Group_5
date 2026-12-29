@@ -33,7 +33,7 @@ layout_from_to <- function(flow, distance, rate) {
   cells <- which(cost > 0, arr.ind = TRUE)
   positive <- data.frame(From = rownames(cost)[cells[, 1L]], To = colnames(cost)[cells[, 2L]],
                          Trips = flow[cells], Distance = distance[rownames(flow), colnames(flow)][cells],
-                         Unit_cost = rate, Cost = cost[cells])
+                         Unit_cost = rep(rate, nrow(cells)), Cost = cost[cells])
   positive <- positive[order(-positive$Cost), , drop = FALSE]
   totals <- rbind(cbind(cost, Total_out = rowSums(cost)), Total_in = c(colSums(cost), sum(cost)))
   list(total = sum(cost), table = totals, ranking = positive)

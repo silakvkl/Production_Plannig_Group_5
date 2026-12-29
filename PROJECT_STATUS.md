@@ -1,5 +1,11 @@
 # Project status
 
+## December 29, 2026 From-to Chart assignment check
+
+The Assignment 4 From-to Chart highlights the largest positive movement costs within the cost matrix. All ties are highlighted and totals are kept outside that comparison. Zero-cost inputs return a zero total and an empty ranked table. The separate ranked table and numeric CSV export remain available.
+
+The course example retained the total of 4,801.20 and the highlighted cost of 900. The desktop browser check verified the highlight after sorting, excluded totals in a tied case, checked the CSV and displayed the zero-cost case. All six R suites and the desktop sidebar and planning comparison checks passed.
+
 ## December 29, 2026 guidance on data load
 
 Dashboard, Data, Forecasting and Aggregate Planning now display method suggestions when the required demand inputs are available. Forecasting previews the next period using a chronological comparison or a short-series moving average. Aggregate Planning recommends a starting strategy using demand per working day and leaves the cost ranking in its full comparison. Either workspace can select its suggestion without replacing the data or running the configured calculation.

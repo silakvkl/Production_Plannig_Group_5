@@ -26,6 +26,9 @@ layout_method_result <- function(key, input) {
       distance <- matrix("distance")
       ans <- layout_from_to(flow, distance, input$rate)
       message <- paste("Total handling cost:", number(ans$total))
+      if (nrow(ans$ranking)) {
+        message <- paste0(message, ". The matrix highlights the highest movement cost (", number(ans$ranking$Cost[1L]), ").")
+      }
       tables <- list("Cell costs and totals" = matrix_rows(ans$table, "From / To"),
                      "Highest cell costs" = ans$ranking, Trips = matrix_rows(flow),
                      Distances = matrix_rows(distance))

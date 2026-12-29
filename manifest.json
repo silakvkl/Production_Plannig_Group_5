@@ -1709,7 +1709,7 @@
       "checksum": "bea67e0deb37637d6f73436b49acd823"
     },
     "R/facility_layout.R": {
-      "checksum": "e2443e9a26b7f42bdb081ccb4bfb47ca"
+      "checksum": "5f007332eb7b39cf8b1d817b04b5d102"
     },
     "R/facility_layout_assignment.R": {
       "checksum": "e0c3c653887c79b7dc70287630054f58"
@@ -1718,13 +1718,13 @@
       "checksum": "cebd0d525615865fd266737864ae723f"
     },
     "R/facility_layout_flow.R": {
-      "checksum": "fd57eb073e20e800df4e8c23336fe837"
+      "checksum": "298b5d7861f2bbd81cdd56b0779f1ce4"
     },
     "R/facility_layout_geometry.R": {
       "checksum": "fcb14b190ed59f1e4a050c62ee7752e3"
     },
     "R/facility_layout_results.R": {
-      "checksum": "2425fe37296c04cd6722592f01da7615"
+      "checksum": "f7fe76517d1f5fb8952838ebceb5b27b"
     },
     "R/facility_layout_views.R": {
       "checksum": "061af8b9eefaa2312ba49410d695c7b2"
